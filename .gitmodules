@@ -1,0 +1,54 @@
+[submodule "tools/mig"]
+	path = tools/mig
+	url = https://github.com/nexit-project/bootstrap_cmds.git
+[submodule "lib/libdispatch"]
+	path = lib/libdispatch
+	url = https://github.com/nexit-project/swift-corelibs-libdispatch.git
+[submodule "lib/CoreFoundation"]
+	path = lib/CoreFoundation
+	url = https://github.com/nexit-project/swift-corelibs-foundation.git
+[submodule "lib/icu"]
+	path = lib/icu
+	url = https://github.com/nexit-project/swift-foundation-icu.git
+[submodule "lib/IOKit"]
+	path = lib/IOKit
+	url = https://github.com/nexit-project/IOKitUser.git
+[submodule "lib/pam_modules"]
+	path = lib/pam_modules
+	url = https://github.com/nexit-project/pam_modules.git
+[submodule "services/launchd"]
+	path = services/launchd
+	url = https://github.com/nexit-project/launchd.git
+[submodule "services/configd"]
+	path = services/configd
+	url = https://github.com/nexit-project/configd.git
+[submodule "services/ipconfiguration"]
+	path = services/ipconfiguration
+	url = https://github.com/nexit-project/bootp.git
+[submodule "services/mdnsresponder"]
+	path = services/mdnsresponder
+	url = https://github.com/nexit-project/mDNSResponder.git
+[submodule "services/notifyd"]
+	path = services/notifyd
+	url = https://github.com/nexit-project/Libnotify.git
+[submodule "services/syslogd"]
+	path = services/syslogd
+	url = https://github.com/nexit-project/syslog.git
+[submodule "services/diskarbitration"]
+	path = services/diskarbitration
+	url = https://github.com/nexit-project/DiskArbitration.git
+[submodule "services/powermanagement"]
+	path = services/powermanagement
+	url = https://github.com/nexit-project/PowerManagement.git
+[submodule "commands/iokit"]
+	path = commands/iokit
+	url = https://github.com/nexit-project/IOKitTools.git
+[submodule "commands/kext_tools"]
+	path = commands/kext_tools
+	url = https://github.com/nexit-project/kext_tools.git
+[submodule "commands/system_cmds"]
+	path = commands/system_cmds
+	url = https://github.com/nexit-project/system_cmds.git
+[submodule "kernel/xnu"]
+	path = kernel/xnu
+	url = https://github.com/nexit-project/xnu.git
