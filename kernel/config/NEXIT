@@ -1,0 +1,7 @@
+#
+# NEXIT -- the nexit kernel: FreeBSD's GENERIC, plus our options below.
+#
+
+include GENERIC
+
+ident	NEXIT

@@ -1,0 +1,20 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "default",
+      "displayName": "nexit (amd64)",
+      "description": "The build directory is in the home directory, since a Windows drive in WSL cannot hold the FreeBSD sources",
+      "generator": "Ninja",
+      "binaryDir": "$env{HOME}/nexit-build",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "check", "configurePreset": "default", "targets": "check" },
+    { "name": "prepare", "configurePreset": "default", "targets": "prepare" },
+    { "name": "kernel", "configurePreset": "default", "targets": "kernel" },
+    { "name": "kernel-debug", "configurePreset": "default", "targets": "kernel-debug" }
+  ]
+}

@@ -1,5 +1,30 @@
 # TODO
 
+## Plan
+
+nexit is a modern, fast desktop system: the FreeBSD kernel, Apple's system layer
+in place of the legacy parts, and Klara on Wayland as the default desktop.
+`amd64` only for now.
+
+1. Kernel: `NEXIT` boots in QEMU
+2. Mach: processes exchange messages
+3. Libraries: libdispatch, libxpc, CoreFoundation
+4. `launchd` as the first process, up to a login
+5. Services: network, logs, devices
+6. Live system: an ISO that runs from USB
+7. Desktop: Klara starts in the live system
+8. Installer: our own screens over NextBSD's install scripts
+9. Apple applications: command-line programs first, graphical ones later
+
+## Decisions
+
+- **Desktop:** Wayland, with
+  [Klara](https://github.com/ivanovx/Klara-Desktop-Suite) as the default.
+- **Patches:** changes to Apple and FreeBSD code are kept as patches. We use
+  NextBSD's for now and add our own later.
+- **Live system first,** then the installer, which copies the live system to disk
+  (`src/nextbsd-installer` in `lib/nextbsd-userland`).
+
 ## Decisions that may change
 
 - [ ] **Mach comes from NextBSD for now.** We start from the Mach implementation
@@ -14,12 +39,28 @@
 
 - [x] Add `nextbsd-kernel` and `nextbsd-userland` (needed for the `mig`
       definitions and `libxpc`) as submodules, pinned to exact commits.
-- [ ] Build and boot a plain FreeBSD kernel with our `NEXIT` configuration.
-- [ ] Check that the NextBSD patches apply to our `stable/15` commit.
+- [x] Add CMake targets and a script in `build` that cross-compile the kernel on
+      Linux.
+- [ ] Build a plain FreeBSD kernel with our `NEXIT` configuration, and boot it in
+      QEMU.
+- [x] Check that the NextBSD patches apply to our `stable/15` commit: 149 of 157
+      do.
+- [ ] Add the patches that Mach needs (0001, 0002, 0003, 0061, 0080), then those
+      for `launchd` (0029, 0035, 0036).
 - [ ] Build and boot the kernel with Mach included.
 - [ ] Test Mach messages within one process, then between two.
 - [ ] Get `libdispatch` to receive Mach messages through `kqueue`.
 - [ ] Build `launchd`, then run it as the first process.
+
+## For the desktop
+
+- [ ] Write `launchd` services for D-Bus and `seatd`, which Klara needs.
+- [ ] Build `drm-kmod` (graphics drivers) against our kernel.
+- [ ] Build Flutter once and publish it as a package. It has to be built on
+      FreeBSD, and takes hours.
+- [ ] Fill Klara's gaps on FreeBSD: login screen, shutdown and sleep, Wi-Fi,
+      Bluetooth, brightness.
+- [ ] Keep FreeBSD's version numbers, so that its packages still install.
 
 ## Before real use
 

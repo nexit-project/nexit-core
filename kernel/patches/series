@@ -1,0 +1,2 @@
+# Patches for kernel/freebsd-src, one file name per line, applied in this order.
+# Empty for now: the first goal is a plain FreeBSD kernel.

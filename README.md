@@ -21,8 +21,26 @@ If you have already cloned without them:
 git submodule update --init
 ```
 
-FreeBSD code does not build natively on Windows. Use a FreeBSD machine or
-virtual machine for building.
+## Building the kernel
+
+nexit is built on Linux with CMake and LLVM 21, the version that FreeBSD
+`stable/15` comes with. On Windows, use WSL 2.
+
+```sh
+sh build/kernel.sh deps          # once: packages for Debian and Ubuntu, uses sudo
+cmake --preset default
+cmake --build --preset kernel    # or kernel-debug, with extra checks
+```
+
+If your system has no LLVM 21 packages, add the repository from
+[apt.llvm.org](https://apt.llvm.org) first.
+
+The build goes to `~/nexit-build`. The committed FreeBSD sources are copied there
+before the patches in `kernel/patches` and the configurations in `kernel/config`
+are added, so the submodules stay unmodified.
+
+Our own code uses C23 and C++23. FreeBSD and Apple code keeps the standards it
+was written for.
 
 ## Layout
 

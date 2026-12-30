@@ -1,0 +1,9 @@
+#
+# NEXIT-DEBUG -- NEXIT with the debugger and extra checks. Slower, for
+# development: it finds locking and memory errors early.
+#
+
+include NEXIT
+include "std.debug"
+
+ident	NEXIT-DEBUG
