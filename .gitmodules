@@ -52,3 +52,14 @@
 [submodule "kernel/xnu"]
 	path = kernel/xnu
 	url = https://github.com/nexit-project/xnu.git
+[submodule "kernel/freebsd-src"]
+	path = kernel/freebsd-src
+	url = https://github.com/nexit-project/freebsd-src.git
+	branch = stable/15
+	shallow = true
+[submodule "kernel/nextbsd-kernel"]
+	path = kernel/nextbsd-kernel
+	url = https://github.com/nexit-project/nextbsd-kernel.git
+[submodule "lib/nextbsd-userland"]
+	path = lib/nextbsd-userland
+	url = https://github.com/nexit-project/nextbsd-userland.git

@@ -1,0 +1,98 @@
+# nexit-core
+
+The core of nexit: an operating system that aims to run Apple's open source
+system layer (Mach IPC, `launchd`, `configd` and the services around them) on
+top of FreeBSD.
+
+> **Status:** early. The repository currently holds the project structure and
+> the upstream sources. Nothing builds or boots yet.
+
+## Getting the code
+
+All upstream sources are git submodules, so clone with:
+
+```sh
+git clone --recurse-submodules https://github.com/nexit-project/nexit-core.git
+```
+
+If you have already cloned without them:
+
+```sh
+git submodule update --init
+```
+
+FreeBSD code does not build natively on Windows. Use a FreeBSD machine or
+virtual machine for building.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `kernel/freebsd-src` | FreeBSD, the kernel and base system we build on |
+| `kernel/nextbsd-kernel` | Mach for the FreeBSD kernel, from NextBSD |
+| `kernel/xnu` | Apple's kernel sources, the reference for Mach and IOKit |
+| `kernel/patches` | Our patches to the FreeBSD kernel |
+| `kernel/config` | Our kernel configuration |
+| `tools` | Tools used only at build time |
+| `lib` | Libraries |
+| `services` | `launchd` and the system services |
+| `commands` | Command-line tools |
+| `compat/include` | macOS headers that FreeBSD does not have |
+| `system/LaunchDaemons` | `launchd` service definitions |
+| `build` | Build scripts |
+| `tests` | Tests |
+
+Directories that contain only a `.gitkeep` file are placeholders.
+
+## Upstream sources
+
+Each submodule points to a fork in
+[nexit-project](https://github.com/nexit-project), pinned to an exact commit. The
+Apple and Swift sources are at released versions.
+
+| Path | Fork | Version |
+|---|---|---|
+| `kernel/freebsd-src` | [freebsd-src](https://github.com/nexit-project/freebsd-src) | `stable/15` at `664324825e59` (2026-12-09) |
+| `kernel/nextbsd-kernel` | [nextbsd-kernel](https://github.com/nexit-project/nextbsd-kernel) | `adca4e0f3d2f` (2026-12-29) |
+| `lib/nextbsd-userland` | [nextbsd-userland](https://github.com/nexit-project/nextbsd-userland) | `dc4f325de83b` (2026-12-29) |
+| `kernel/xnu` | [xnu](https://github.com/nexit-project/xnu) | 12377.121.6 |
+| `tools/mig` | [bootstrap_cmds](https://github.com/nexit-project/bootstrap_cmds) | 138 |
+| `lib/libdispatch` | [swift-corelibs-libdispatch](https://github.com/nexit-project/swift-corelibs-libdispatch) | Swift 6.4.4 |
+| `lib/CoreFoundation` | [swift-corelibs-foundation](https://github.com/nexit-project/swift-corelibs-foundation) | Swift 6.4.4 |
+| `lib/icu` | [swift-foundation-icu](https://github.com/nexit-project/swift-foundation-icu) | Swift 6.4.4 |
+| `lib/IOKit` | [IOKitUser](https://github.com/nexit-project/IOKitUser) | 100231.120.3 |
+| `lib/pam_modules` | [pam_modules](https://github.com/nexit-project/pam_modules) | 217.100.6 |
+| `services/launchd` | [launchd](https://github.com/nexit-project/launchd) | 842.92.1 |
+| `services/configd` | [configd](https://github.com/nexit-project/configd) | 1405.120.5 |
+| `services/ipconfiguration` | [bootp](https://github.com/nexit-project/bootp) | 534.120.2 |
+| `services/mdnsresponder` | [mDNSResponder](https://github.com/nexit-project/mDNSResponder) | 2881.120.11 |
+| `services/notifyd` | [Libnotify](https://github.com/nexit-project/Libnotify) | 348.120.4 |
+| `services/syslogd` | [syslog](https://github.com/nexit-project/syslog) | 406 |
+| `services/diskarbitration` | [DiskArbitration](https://github.com/nexit-project/DiskArbitration) | 535.120.1.0.1 |
+| `services/powermanagement` | [PowerManagement](https://github.com/nexit-project/PowerManagement) | 1846.120.8.0.1 |
+| `commands/iokit` | [IOKitTools](https://github.com/nexit-project/IOKitTools) | 125 |
+| `commands/kext_tools` | [kext_tools](https://github.com/nexit-project/kext_tools) | 779 |
+| `commands/system_cmds` | [system_cmds](https://github.com/nexit-project/system_cmds) | 1042.120.1 |
+
+842.92.1 is the last version of `launchd` that Apple published.
+
+From `nextbsd-userland` we need `libxpc`, which Apple never published, and the
+`mig` definitions used to build Mach. Using NextBSD's Mach is a starting point
+that may change, see [TODO.md](TODO.md).
+
+## Working in this repository
+
+- **Upstream sources stay unmodified.** Do not commit changes inside a submodule.
+- **Our code lives outside the submodules**, in the directories listed above.
+- **Changes to FreeBSD are patches** in `kernel/patches`, applied to a copy of the
+  sources at build time.
+
+## License
+
+nexit's own code is under the BSD 3-Clause License, see [LICENSE](LICENSE).
+
+The submodules keep their own licenses, mainly the Apple Public Source License
+2.0, the Apache License 2.0 and BSD licenses. See the license files and source headers in each
+submodule.
+
+nexit is not affiliated with or endorsed by Apple.
