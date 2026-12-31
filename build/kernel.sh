@@ -29,12 +29,12 @@ series() { sed -e 's/[[:space:]]*#.*//' -e '/^[[:space:]]*$/d' "$patches/series"
 
 deps() {
 	command -v apt-get >/dev/null ||
-		die "only apt is supported here; install clang, lld and llvm $LLVM, the libarchive headers, a C/C++ compiler, python3, git and patch"
+		die "only apt is supported here; install clang, lld and llvm $LLVM, the libarchive and OpenSSL headers, a C/C++ compiler, flex, m4, python3, git and patch"
 	sudo apt-get update
 	[ -n "$(apt-cache madison "clang-$LLVM")" ] ||
 		die "this system has no package clang-$LLVM; add the repository from https://apt.llvm.org first"
 	sudo apt-get install -y --no-install-recommends \
-		build-essential cmake ninja-build git patch python3 bmake libarchive-dev \
+		build-essential cmake ninja-build git patch python3 bmake flex m4 libarchive-dev libssl-dev \
 		"clang-$LLVM" "lld-$LLVM" "llvm-$LLVM"
 }
 
@@ -73,7 +73,7 @@ check_sources() {
 
 # What compiling needs as well.
 check_tools() {
-	for tool in python3 cc c++ cpp; do
+	for tool in python3 cc c++ cpp lex m4; do
 		command -v "$tool" >/dev/null || die "$tool is missing; run: sh build/kernel.sh deps"
 	done
 	for tool in clang clang++ clang-cpp ld.lld; do
@@ -81,6 +81,8 @@ check_tools() {
 	done
 	printf '#include <archive.h>\n' | cc -E - >/dev/null 2>&1 ||
 		die "the libarchive headers are missing; run: sh build/kernel.sh deps"
+	printf '#include <openssl/ssl.h>\n' | cc -E - >/dev/null 2>&1 ||
+		die "the OpenSSL headers are missing; run: sh build/kernel.sh deps"
 }
 
 prepare() {
