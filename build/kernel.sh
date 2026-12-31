@@ -3,13 +3,21 @@
 # CMakeLists.txt. The settings are environment variables, with the defaults below.
 #
 # The submodules are never changed: the committed FreeBSD sources are copied to
-# BUILD_DIR/src, and the patches and the configuration are added there.
+# BUILD_DIR/src, and Mach, the patches and the configuration are added there.
+#
+# Mach comes from NextBSD (kernel/nextbsd-kernel): the FreeBSD patches it needs,
+# listed in kernel/mach/patches, its sources, and its MIG servers, generated
+# with migcom from lib/nextbsd-userland. It is compiled in with
+# `options COMPAT_MACH`.
 set -eu
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
 freebsd=$repo/kernel/freebsd-src
 patches=$repo/kernel/patches
 configs=$repo/kernel/config
+nextbsd=$repo/kernel/nextbsd-kernel
+userland=$repo/lib/nextbsd-userland
+mach_list=$repo/kernel/mach/patches
 
 : "${KERNCONF:=NEXIT}" "${TARGET:=amd64}" "${TARGET_ARCH:=amd64}"
 : "${LLVM:=21}" "${LLVM_BIN:=/usr/lib/llvm-$LLVM/bin}"
@@ -24,28 +32,43 @@ kernobj=$obj$src/$TARGET.$TARGET_ARCH/sys/$KERNCONF
 say() { printf '==> %s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
-# The patch names in series, in order.
-series() { sed -e 's/[[:space:]]*#.*//' -e '/^[[:space:]]*$/d' "$patches/series"; }
+# The patch names in a list file, in order.
+names() { sed -e 's/[[:space:]]*#.*//' -e '/^[[:space:]]*$/d' "$1"; }
+series() { names "$patches/series"; }
+mach_patches() { names "$mach_list"; }
+
+# Mach's sources in NextBSD, copied to the same places under sys.
+mach_dirs="compat/mach sys/mach sys/mach_debug apple"
 
 deps() {
 	command -v apt-get >/dev/null ||
-		die "only apt is supported here; install clang, lld and llvm $LLVM, the libarchive and OpenSSL headers, a C/C++ compiler, flex, m4, python3, git and patch"
+		die "only apt is supported here; install clang, lld and llvm $LLVM, the libarchive and OpenSSL headers, a C/C++ compiler, flex, bison, m4, python3, git and patch"
 	sudo apt-get update
 	[ -n "$(apt-cache madison "clang-$LLVM")" ] ||
 		die "this system has no package clang-$LLVM; add the repository from https://apt.llvm.org first"
 	sudo apt-get install -y --no-install-recommends \
-		build-essential cmake ninja-build git patch python3 bmake flex m4 libarchive-dev libssl-dev \
+		build-essential cmake ninja-build git patch python3 bmake flex bison m4 libarchive-dev libssl-dev \
 		"clang-$LLVM" "lld-$LLVM" "llvm-$LLVM"
 }
 
 # What preparing the sources needs.
 check_sources() {
 	[ "$(uname -s)" = Linux ] || die "this builds on Linux; on Windows use WSL 2"
-	for tool in git patch tar sha256sum; do
+	for tool in git patch tar sha256sum cc lex; do
 		command -v "$tool" >/dev/null || die "$tool is missing; run: sh build/kernel.sh deps"
 	done
+	# For migcom: any of the names gen-mig-servers.sh tries.
+	command -v bison >/dev/null || command -v byacc >/dev/null || command -v yacc >/dev/null ||
+		die "bison is missing; run: sh build/kernel.sh deps"
 	[ -f "$freebsd/Makefile.inc1" ] ||
 		die "kernel/freebsd-src is empty; run: git submodule update --init kernel/freebsd-src"
+	[ -d "$nextbsd/src-overlay/sys/compat/mach" ] ||
+		die "kernel/nextbsd-kernel is empty; run: git submodule update --init kernel/nextbsd-kernel"
+	[ -d "$userland/src/bootstrap_cmds/migcom.tproj" ] ||
+		die "lib/nextbsd-userland is empty; run: git submodule update --init lib/nextbsd-userland"
+	for p in $(mach_patches); do
+		[ -f "$nextbsd/patches/$p" ] || die "kernel/mach/patches names $p, which kernel/nextbsd-kernel/patches does not have"
+	done
 	[ -f "$configs/$KERNCONF" ] || die "there is no kernel/config/$KERNCONF"
 	for p in $(series); do
 		[ -f "$patches/$p" ] || die "kernel/patches/series names $p, which is not there"
@@ -88,10 +111,15 @@ check_tools() {
 prepare() {
 	check_sources
 	commit=$(git -C "$freebsd" rev-parse HEAD) || die "cannot read kernel/freebsd-src"
+	nextbsd_commit=$(git -C "$nextbsd" rev-parse HEAD) || die "cannot read kernel/nextbsd-kernel"
+	userland_commit=$(git -C "$userland" rev-parse HEAD) || die "cannot read lib/nextbsd-userland"
 
-	# Copied again only when the commit or a patch changes.
-	want=$({ echo "$commit"; for p in $(series); do echo "$p"; cat "$patches/$p"; done; } |
-		sha256sum | cut -d' ' -f1)
+	# Copied again only when a commit, a patch or this script changes.
+	want=$({
+		echo "$commit $nextbsd_commit $userland_commit"
+		cat "$0" "$mach_list"
+		for p in $(series); do echo "$p"; cat "$patches/$p"; done
+	} | sha256sum | cut -d' ' -f1)
 	if [ "$(cat "$stamp" 2>/dev/null || :)" != "$want" ]; then
 		say "Copying FreeBSD $commit to $src"
 		rm -rf "$src" "$stamp"
@@ -99,6 +127,7 @@ prepare() {
 		git -C "$freebsd" archive --format=tar -o "$BUILD_DIR/src.tar" "$commit"
 		tar -xf "$BUILD_DIR/src.tar" -C "$src"
 		rm -f "$BUILD_DIR/src.tar"
+		add_mach
 		for p in $(series); do
 			say "Patch $p"
 			patch -d "$src" -p1 --forward --fuzz=0 --silent <"$patches/$p" ||
@@ -114,6 +143,54 @@ prepare() {
 		cmp -s "$c" "$to" || cp "$c" "$to"
 	done
 	say "Sources are ready in $src"
+}
+
+# Adds NextBSD's Mach to the fresh copy in $src, as NextBSD's
+# ci/prepare-src.sh does, but without the rest of NextBSD.
+add_mach() {
+	say "Adding Mach from NextBSD $nextbsd_commit"
+	for p in $(mach_patches); do
+		say "Patch $p"
+		patch -d "$src" -p1 --forward --fuzz=0 --silent <"$nextbsd/patches/$p" ||
+			die "$p does not apply"
+	done
+	for d in $mach_dirs; do
+		mkdir -p "$src/sys/$d"
+		cp -R "$nextbsd/src-overlay/sys/$d/." "$src/sys/$d/"
+	done
+
+	# knote_enqueue() is static; compat/mach/ipc/ipc_pset.c calls it through
+	# this wrapper.
+	printf '%s\n' '' \
+		'/* nexit: for compat/mach, which cannot reach the static knote_enqueue. */' \
+		'void mach_knote_enqueue(struct knote *kn);' \
+		'void mach_knote_enqueue(struct knote *kn) { knote_enqueue(kn); }' \
+		>>"$src/sys/kern/kern_event.c"
+	# The option, the files, and the flags the files are compiled with.
+	printf 'COMPAT_MACH\topt_compat_mach.h\n' >>"$src/sys/conf/options"
+	cat "$nextbsd/src-overlay/conf/files.compat_mach" >>"$src/sys/conf/files"
+	printf '%s\n' '' '# compat/mach (options COMPAT_MACH), added by build/kernel.sh' \
+		'COMPAT_MACH_C= -DMACH_INTERNAL= -DAUDIT -I$S/apple -include $S/compat/mach/compat_shim.h -Wno-error' \
+		>>"$src/sys/conf/kern.pre.mk"
+
+	say "Generating the MIG servers"
+	sh "$nextbsd/ci/gen-mig-servers.sh" "$src/sys" "$userland" >"$BUILD_DIR/mig.log" 2>&1 || {
+		tail -n 30 "$BUILD_DIR/mig.log" >&2
+		die "the MIG servers could not be generated; see $BUILD_DIR/mig.log"
+	}
+}
+
+# Patch 0001 adds system calls to sys/kern/syscalls.master, so the tables made
+# from it are made again, with the flua of the build tools.
+sysent() {
+	sysent_stamp=$obj/sysent.stamp
+	[ "$(cat "$sysent_stamp" 2>/dev/null || :)" != "$(cat "$stamp")" ] || return 0
+	flua=$obj$src/$TARGET.$TARGET_ARCH/tmp/legacy/usr/libexec/flua
+	[ -x "$flua" ] || die "$flua is missing; the build tools are incomplete"
+	say "Making the system call tables"
+	(cd "$src/sys/kern" && "$flua" ../tools/syscalls/main.lua syscalls.master syscalls.conf) ||
+		die "the system call tables could not be made"
+	cat "$stamp" >"$sysent_stamp"
 }
 
 # FreeBSD's make, started by its own wrapper for other systems.
@@ -143,6 +220,7 @@ toolchain() {
 
 kernel() {
 	toolchain
+	sysent
 	say "Building the kernel $KERNCONF"
 	if [ "$MODULES" = 1 ]; then
 		fbsd_make buildkernel KERNCONF="$KERNCONF"

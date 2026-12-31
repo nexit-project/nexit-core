@@ -45,10 +45,14 @@ in place of the legacy parts, and Klara on Wayland as the default desktop.
       QEMU.
 - [x] Check that the NextBSD patches apply to our `stable/15` commit: 149 of 157
       do.
-- [ ] Add the patches that Mach needs (0001, 0002, 0003, 0061, 0080), then those
-      for `launchd` (0029, 0035, 0036).
-- [ ] Build and boot the kernel with Mach included.
-- [ ] Test Mach messages within one process, then between two.
+- [x] Add the patches that Mach needs (0001, 0002, 0003, 0061, 0080), with
+      NextBSD's Mach sources and generated MIG servers (`kernel/mach/patches`,
+      `build/kernel.sh`).
+- [ ] Add the patches for `launchd` (0029, 0035, 0036).
+- [x] Build the kernel with Mach included (`options COMPAT_MACH`).
+- [ ] Boot the kernel with Mach included in QEMU (`build/qemu.sh`).
+- [x] Test Mach messages within one process, then between two (`tests/mach`,
+      run with `cmake --build --preset qemu-test`).
 - [ ] Get `libdispatch` to receive Mach messages through `kqueue`.
 - [ ] Build `launchd`, then run it as the first process.
 

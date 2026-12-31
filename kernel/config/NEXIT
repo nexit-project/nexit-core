@@ -5,3 +5,6 @@
 include GENERIC
 
 ident	NEXIT
+
+# Mach IPC from NextBSD, see build/kernel.sh.
+options 	COMPAT_MACH

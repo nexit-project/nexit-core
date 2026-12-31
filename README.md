@@ -42,6 +42,35 @@ are added, so the submodules stay unmodified.
 Our own code uses C23 and C++23. FreeBSD and Apple code keeps the standards it
 was written for.
 
+## Running the kernel in QEMU
+
+```sh
+sh build/qemu.sh deps            # once: QEMU, OVMF and mtools, uses sudo
+cmake --build --preset qemu      # builds the kernel if needed, then boots it
+```
+
+The kernel boots with UEFI from a small disk made on every run, and mounts its
+root file system from FreeBSD's own 15.2-STABLE VM image, which is downloaded
+once (about 650 MB) to `~/nexit-build/qemu`. The console is the terminal: log in
+as `root` without a password, and quit QEMU with Ctrl-A X. `qemu-smoke` boots
+without a terminal and only checks that the login prompt comes.
+
+QEMU uses KVM when it can open `/dev/kvm`, and is much slower without it.
+
+## Tests
+
+```sh
+cmake --build --preset qemu-test   # builds the kernel and the tests, boots, runs them
+```
+
+Each `tests/<group>/<name>.c` is a program cross-compiled for nexit
+(`build/tests.sh`), against the C library of FreeBSD's base system, which is
+downloaded once (about 160 MB). `qemu-test` puts the programs on the boot disk,
+logs in on the serial console and runs `tests/run.sh`, which counts a program
+that exits 0 as passed. The tests in `tests/mach` exercise Mach IPC: messages
+within one process, MIG calls to the kernel, and a request and its reply between
+two processes.
+
 ## Layout
 
 | Path | Contents |

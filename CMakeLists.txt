@@ -66,3 +66,39 @@ nexit_kernel_target(prepare prepare NEXIT "Preparing the FreeBSD sources")
 nexit_kernel_target(kernel kernel NEXIT "Building the kernel NEXIT")
 nexit_kernel_target(kernel-debug kernel NEXIT-DEBUG "Building the kernel NEXIT-DEBUG")
 nexit_kernel_target(kernel-distclean distclean NEXIT "Deleting the kernel sources and objects")
+
+# The tests in tests/, cross-compiled for nexit, see build/tests.sh.
+add_custom_target(tests
+  COMMAND ${CMAKE_COMMAND} -E env
+    LLVM=${NEXIT_LLVM}
+    LLVM_BIN=${llvm_bin}
+    BUILD_DIR=${CMAKE_BINARY_DIR}/tests
+    sh ${CMAKE_SOURCE_DIR}/build/tests.sh build
+  COMMENT "Building the tests"
+  USES_TERMINAL
+  VERBATIM)
+
+# Boots the kernel NEXIT in QEMU, see build/qemu.sh: qemu with the console in the
+# terminal, qemu-smoke without a terminal until the login prompt, qemu-test
+# runs the tests.
+foreach(command run smoke test)
+  if(command STREQUAL "run")
+    set(name qemu)
+  else()
+    set(name qemu-${command})
+  endif()
+  add_custom_target(${name}
+    COMMAND ${CMAKE_COMMAND} -E env
+      KERNCONF=NEXIT
+      TARGET=amd64
+      TARGET_ARCH=amd64
+      KERNEL_BUILD_DIR=${CMAKE_BINARY_DIR}/kernel
+      BUILD_DIR=${CMAKE_BINARY_DIR}/qemu
+      TESTS_OUT=${CMAKE_BINARY_DIR}/tests/out
+      sh ${CMAKE_SOURCE_DIR}/build/qemu.sh ${command}
+    COMMENT "Booting the kernel NEXIT in QEMU"
+    USES_TERMINAL
+    VERBATIM)
+  add_dependencies(${name} kernel)
+endforeach()
+add_dependencies(qemu-test tests)

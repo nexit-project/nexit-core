@@ -1,0 +1,13 @@
+# NextBSD patches to FreeBSD that Mach needs, one file name per line, from
+# kernel/nextbsd-kernel/patches. Applied in this order, before kernel/patches.
+#
+# More room for loadable system calls: Mach registers each trap as its own.
+0001-NextBSD-widen-lkmnosys-dynamic-syscall-band-to-58-sl.patch
+# Events around each device probe and attach, for Mach's busy state.
+0002-newbus-device-match-quiesce-hook.patch
+# The kqueue filter EVFILT_MACHPORT.
+0003-kqueue-reserve-evfilt-machport.patch
+# An event when the clock is set, for host_calendar notifications.
+0061-NextBSD-add-time_set-eventhandler-fired-by-settime.patch
+# An event when swap runs low, for the default pager's triggers.
+0080-NextBSD-add-a-swap_lowspace-eventhandler-and-vm.nswa.patch

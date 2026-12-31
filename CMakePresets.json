@@ -15,6 +15,10 @@
     { "name": "check", "configurePreset": "default", "targets": "check" },
     { "name": "prepare", "configurePreset": "default", "targets": "prepare" },
     { "name": "kernel", "configurePreset": "default", "targets": "kernel" },
-    { "name": "kernel-debug", "configurePreset": "default", "targets": "kernel-debug" }
+    { "name": "kernel-debug", "configurePreset": "default", "targets": "kernel-debug" },
+    { "name": "qemu", "configurePreset": "default", "targets": "qemu" },
+    { "name": "qemu-smoke", "configurePreset": "default", "targets": "qemu-smoke" },
+    { "name": "tests", "configurePreset": "default", "targets": "tests" },
+    { "name": "qemu-test", "configurePreset": "default", "targets": "qemu-test" }
   ]
 }
