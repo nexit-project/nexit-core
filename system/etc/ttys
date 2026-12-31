@@ -1,0 +1,5 @@
+# The terminals on which someone may log in as root ("secure"). launchd starts
+# getty (org.nextbsd.getty), not init, so the other columns only give the type.
+console	none				unknown	off secure
+ttyv0	none				xterm	off secure
+ttyu0	none				vt100	off secure

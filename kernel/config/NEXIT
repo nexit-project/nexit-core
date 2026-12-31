@@ -8,3 +8,7 @@ ident	NEXIT
 
 # Mach IPC from NextBSD, see build/kernel.sh.
 options 	COMPAT_MACH
+
+# Process 1 is Apple's launchd. The others are for a system without it, such as
+# the one that build/qemu.sh boots.
+options 	INIT_PATH=/sbin/launchd:/sbin/init:/rescue/init

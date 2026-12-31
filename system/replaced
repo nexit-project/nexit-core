@@ -1,0 +1,71 @@
+# FreeBSD's parts that Apple's layer replaces, one path per line. They are left
+# out of the image. What Apple's layer has under the same name (syslogd, powerd,
+# shutdown, reboot, passwd, pw, adduser, ...) needs no line here: those files are
+# always Apple's, and other names of FreeBSD's version go too.
+#
+# launchd and launchctl
+/sbin/init
+/etc/rc
+/etc/rc.bsdextended
+/etc/rc.conf
+/etc/rc.d/*
+/etc/rc.firewall
+/etc/rc.initdiskless
+/etc/rc.resume
+/etc/rc.shutdown
+/etc/rc.suspend
+/etc/netstart
+/etc/network.subr
+# launchd's StartInterval and StartCalendarInterval
+/usr/sbin/cron
+/usr/bin/crontab
+/usr/libexec/atrun
+/etc/crontab
+/etc/cron.d
+/var/cron
+# syslogd, with asl.conf, and aslmanager
+/etc/syslog.conf
+/etc/syslog.d
+/etc/newsyslog.conf
+/etc/newsyslog.conf.d
+/usr/sbin/newsyslog
+# kextd and IOKit's registry
+/sbin/devd
+/etc/devd.conf
+/etc/devd
+/sbin/devmatch
+/etc/devmatch.conf
+/etc/pccard_ether
+/sbin/kldconfig
+/sbin/kldload
+/sbin/kldstat
+/sbin/kldunload
+# IPConfiguration and configd
+/sbin/dhclient
+/sbin/dhclient-script
+/etc/dhclient.conf
+/sbin/resolvconf
+/etc/resolvconf.conf
+/usr/sbin/rtsold
+/sbin/rtsol
+/usr/sbin/rtsol
+/usr/libexec/resolvconf
+# bluetoothd
+/usr/sbin/bthidd
+/usr/sbin/bthidcontrol
+/usr/sbin/hcsecd
+/usr/sbin/sdpd
+/etc/bluetooth/hcsecd.conf
+/etc/bluetooth/bthidd.conf
+# The accounts of Directory Services
+/etc/adduser.conf
+/etc/pw.conf
+# It updates FreeBSD's files, and would bring these back
+/usr/sbin/freebsd-update
+/etc/freebsd-update.conf
+# The installer, which sets up rc.conf
+/usr/sbin/bsdinstall
+/usr/libexec/bsdinstall
+/usr/share/bsdconfig
+/usr/sbin/bsdconfig
+/usr/libexec/bsdconfig

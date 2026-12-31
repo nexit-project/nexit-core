@@ -5,10 +5,10 @@
 # The submodules are never changed: the committed FreeBSD sources are copied to
 # BUILD_DIR/src, and Mach, the patches and the configuration are added there.
 #
-# Mach comes from NextBSD (kernel/nextbsd-kernel): the FreeBSD patches it needs,
-# listed in kernel/mach/patches, its sources, and its MIG servers, generated
-# with migcom from lib/nextbsd-userland. It is compiled in with
-# `options COMPAT_MACH`.
+# Mach, Apple's kernel events and IOKit come from NextBSD (kernel/nextbsd-kernel):
+# the FreeBSD patches they need, listed in kernel/mach/patches, their sources, and
+# the MIG servers, generated with migcom from lib/nextbsd-userland. Our own
+# patches, in kernel/patches, build them in, with `options COMPAT_MACH`.
 set -eu
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
@@ -37,8 +37,16 @@ names() { sed -e 's/[[:space:]]*#.*//' -e '/^[[:space:]]*$/d' "$1"; }
 series() { names "$patches/series"; }
 mach_patches() { names "$mach_list"; }
 
-# Mach's sources in NextBSD, copied to the same places under sys.
+# Sources of Apple's layer in NextBSD, copied unchanged to the same places under
+# sys. Every change to FreeBSD that goes with them is a patch.
+# Mach:
 mach_dirs="compat/mach sys/mach sys/mach_debug apple"
+# Kernel events (the socket family PF_SYSTEM), for configd and launchd:
+kev_files="net/kern_event_sock.c net/kev_net.c net/net_kev.h sys/kern_event.h sys/sys_domain.h"
+# IOKit's registry and catalogue, for kextd, diskarbitrationd and powerd:
+iokit_files="sys/iocatalogue.h sys/ioregistry.h sys/iopmroot.h
+	dev/iokit/iokit_registry.c dev/iokit/iokit_catalogue.c dev/iokit/iokit_media.c
+	dev/iokit/iokit_hid.c dev/iokit/iokit_usb.c dev/iokit/iokit_powersource.c dev/iokit/iokit_pmroot.c"
 
 deps() {
 	command -v apt-get >/dev/null ||
@@ -145,10 +153,11 @@ prepare() {
 	say "Sources are ready in $src"
 }
 
-# Adds NextBSD's Mach to the fresh copy in $src, as NextBSD's
-# ci/prepare-src.sh does, but without the rest of NextBSD.
+# Adds NextBSD's patches and sources to the fresh copy in $src, as its
+# ci/prepare-src.sh does, but without the rest of NextBSD. The patches in
+# kernel/patches then make them part of the kernel.
 add_mach() {
-	say "Adding Mach from NextBSD $nextbsd_commit"
+	say "Adding Mach, kernel events and IOKit from NextBSD $nextbsd_commit"
 	for p in $(mach_patches); do
 		say "Patch $p"
 		patch -d "$src" -p1 --forward --fuzz=0 --silent <"$nextbsd/patches/$p" ||
@@ -159,19 +168,10 @@ add_mach() {
 		cp -R "$nextbsd/src-overlay/sys/$d/." "$src/sys/$d/"
 	done
 
-	# knote_enqueue() is static; compat/mach/ipc/ipc_pset.c calls it through
-	# this wrapper.
-	printf '%s\n' '' \
-		'/* nexit: for compat/mach, which cannot reach the static knote_enqueue. */' \
-		'void mach_knote_enqueue(struct knote *kn);' \
-		'void mach_knote_enqueue(struct knote *kn) { knote_enqueue(kn); }' \
-		>>"$src/sys/kern/kern_event.c"
-	# The option, the files, and the flags the files are compiled with.
-	printf 'COMPAT_MACH\topt_compat_mach.h\n' >>"$src/sys/conf/options"
-	cat "$nextbsd/src-overlay/conf/files.compat_mach" >>"$src/sys/conf/files"
-	printf '%s\n' '' '# compat/mach (options COMPAT_MACH), added by build/kernel.sh' \
-		'COMPAT_MACH_C= -DMACH_INTERNAL= -DAUDIT -I$S/apple -include $S/compat/mach/compat_shim.h -Wno-error' \
-		>>"$src/sys/conf/kern.pre.mk"
+	mkdir -p "$src/sys/dev/iokit"
+	for f in $kev_files $iokit_files; do
+		cp "$nextbsd/src-overlay/sys/$f" "$src/sys/$f"
+	done
 
 	say "Generating the MIG servers"
 	sh "$nextbsd/ci/gen-mig-servers.sh" "$src/sys" "$userland" >"$BUILD_DIR/mig.log" 2>&1 || {

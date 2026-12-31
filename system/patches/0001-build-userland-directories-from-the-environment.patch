@@ -1,0 +1,29 @@
+build-userland.sh: take the source and object directories from the environment
+
+NextBSD builds in a container, where they are always /usr/src and /usr/obj.
+nexit builds as an ordinary user, in directories of its own. No code of Apple
+is changed.
+
+--- a/build-userland.sh
++++ b/build-userland.sh
+@@ -228,15 +228,15 @@
+ # is not a base-system runtime dependency — revisit cross-building a TARGET migcom
+ # only if we ever want `mig` on the installed system.
+ comp "migcom (legacy stage, host-native, build-only)"
+-rm -rf /usr/src/libexec/migcom /usr/src/libmach
+-mkdir -p /usr/src/libexec/migcom /usr/src/libmach
+-cp -a "$SRC/bootstrap_cmds/migcom.tproj/." /usr/src/libexec/migcom/
+-cp -a "$SRC/libmach/include" /usr/src/libmach/
++rm -rf "$SRCTREE"/libexec/migcom "$SRCTREE"/libmach
++mkdir -p "$SRCTREE"/libexec/migcom "$SRCTREE"/libmach
++cp -a "$SRC/bootstrap_cmds/migcom.tproj/." "$SRCTREE"/libexec/migcom/
++cp -a "$SRC/libmach/include" "$SRCTREE"/libmach/
+ ( cd "$SRCTREE" && ./tools/build/make.py --cross-bindir="$CROSS_BINDIR" \
+     TARGET="$T" TARGET_ARCH="$TA" \
+     LOCAL_LEGACY_DIRS=libexec/migcom \
+     _legacy )
+-MIGCOM=$(find /usr/obj -path '*/legacy/usr/libexec/migcom' -type f 2>/dev/null | head -1)
++MIGCOM=$(find "$MAKEOBJDIRPREFIX" -path '*/legacy/usr/libexec/migcom' -type f 2>/dev/null | head -1)
+ [ -n "$MIGCOM" ] || { echo "FAIL: legacy stage produced no migcom"; exit 1; }
+ note "host migcom built (build-only, not shipped): $MIGCOM"
+ # Smoke it — host binary, run directly (no chroot/cross).

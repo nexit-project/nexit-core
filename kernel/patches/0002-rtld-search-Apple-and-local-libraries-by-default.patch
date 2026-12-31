@@ -1,0 +1,21 @@
+rtld: look for libraries in Apple's directory and /usr/local/lib by default
+
+FreeBSD keeps the list of library directories in /var/run/ld-elf.so.hints,
+which its rc scripts write at every boot. In nexit launchd is process 1: there
+are no rc scripts, and it empties /var/run. So the two directories that nexit
+adds are built in: /usr/lib/system for Apple's libraries, /usr/local/lib for Qt,
+Wayland and packages. The hints, if there are any, are still read first.
+
+--- a/libexec/rtld-elf/rtld_paths.h
++++ b/libexec/rtld-elf/rtld_paths.h
+@@ -73,6 +73,10 @@
+ #define	_PATH_RTLD		__PATH_RTLD(_RTLD_COMPAT_LIB_SUFFIX)
+ #endif
+ 
++#if !defined(STANDARD_LIBRARY_PATH) && !defined(COMPAT_libcompat)
++#define	STANDARD_LIBRARY_PATH	"/lib:/usr/lib:/usr/lib/system:/usr/local/lib"
++#endif
++
+ #ifndef STANDARD_LIBRARY_PATH
+ #define	STANDARD_LIBRARY_PATH	"/lib" _RTLD_COMPAT_LIB_SUFFIX ":/usr/lib" _RTLD_COMPAT_LIB_SUFFIX
+ #endif

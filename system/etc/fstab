@@ -1,0 +1,2 @@
+# Device	Mountpoint	FStype	Options	Dump	Pass
+/dev/ufs/nexit	/	ufs	rw,noatime	1	1

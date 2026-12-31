@@ -76,16 +76,17 @@ two processes.
 | Path | Contents |
 |---|---|
 | `kernel/freebsd-src` | FreeBSD, the kernel and base system we build on |
-| `kernel/nextbsd-kernel` | Mach for the FreeBSD kernel, from NextBSD |
+| `kernel/nextbsd-kernel` | Mach, kernel events and IOKit for the FreeBSD kernel, from NextBSD |
+| `kernel/mach` | Which of NextBSD's patches we use |
 | `kernel/xnu` | Apple's kernel sources, the reference for Mach and IOKit |
-| `kernel/patches` | Our patches to the FreeBSD kernel |
+| `kernel/patches` | Our patches to FreeBSD |
 | `kernel/config` | Our kernel configuration |
 | `tools` | Tools used only at build time |
 | `lib` | Libraries |
 | `services` | `launchd` and the system services |
 | `commands` | Command-line tools |
 | `compat/include` | macOS headers that FreeBSD does not have |
-| `system/LaunchDaemons` | `launchd` service definitions |
+| `system` | What of FreeBSD Apple's layer replaces, our `launchd` services and settings, and our patches to Apple's layer |
 | `build` | Build scripts |
 | `tests` | Tests |
 

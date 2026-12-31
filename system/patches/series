@@ -1,0 +1,5 @@
+# Our patches for lib/nextbsd-userland (Apple's system layer), one file name per
+# line, applied in this order to a copy by build/apple.sh of nexit. The submodule
+# itself is never changed. For now Apple's code stays as NextBSD has it.
+#
+0001-build-userland-directories-from-the-environment.patch

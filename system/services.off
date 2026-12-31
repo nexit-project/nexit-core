@@ -1,0 +1,6 @@
+# The services of NextBSD (lib/nextbsd-userland/overlay/System/Library/
+# LaunchDaemons) that nexit does not have, one per line. All others are in the
+# image; those with the key Disabled wait for `launchctl load -w`.
+#
+# No way in from the network unless it is asked for.
+com.openssh.sshd

@@ -1,0 +1,28 @@
+procdesc: let the kernel reap processes orphaned by a closed descriptor
+
+NextBSD's 0037 for our stable/15, where procdesc_close() has a case of its own
+for a process whose parent already is the reaper, so that 0037 does not apply.
+
+launchd as process 1 does not wait for processes it did not start. NextBSD's
+0029 has the kernel reap those that exit1() gives to it. Closing the last
+process descriptor gives it processes too (each run of a tool that uses
+libcasper does), so they get the same mark. A process at a debugger is left
+alone: the debugger waits for it.
+
+--- a/sys/kern/sys_procdesc.c
++++ b/sys/kern/sys_procdesc.c
+@@ -493,7 +493,14 @@
+ 					 * waitpid(2), so grant the reference.
+ 					 */
+ 					p->p_zombieref |= PZOMBIEREF_PARENT;
++					p->p_flag2 |= P2_ORPHAN_AUTOREAP;
+ 				} else {
++					/*
++					 * nexit: nobody waits for it at
++					 * launchd, so the kernel reaps it,
++					 * as exit1() does for orphans.
++					 */
++					p->p_flag2 |= P2_ORPHAN_AUTOREAP;
+ 					proc_reparent(p, p->p_reaper, true);
+ 				}
+ 			}
