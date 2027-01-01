@@ -4,8 +4,11 @@ The core of nexit: an operating system that aims to run Apple's open source
 system layer (Mach IPC, `launchd`, `configd` and the services around them) on
 top of FreeBSD.
 
-> **Status:** early. The repository currently holds the project structure and
-> the upstream sources. Nothing builds or boots yet.
+> **Status:** early. The kernel builds with Mach, kernel events and IOKit, and
+> boots in QEMU. In the image that the repository
+> [nexit](https://github.com/nexit-project/nexit) builds, `launchd` is the first
+> process and starts Apple's services and our own. There are no graphics drivers,
+> live system or installer yet, see [TODO.md](TODO.md).
 
 ## Getting the code
 
