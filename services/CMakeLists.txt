@@ -15,10 +15,16 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_executable(deviced deviced/deviced.cpp)
-target_compile_options(deviced PRIVATE -Wall -Wextra "SHELL:-idirafter ${NEXIT_APPLE}/usr/include")
-target_link_options(deviced PRIVATE "-L${NEXIT_APPLE}/usr/lib/system"
-  "LINKER:-rpath,/usr/lib/system" "LINKER:--allow-shlib-undefined")
-target_link_libraries(deviced PRIVATE -llaunch)
-set_target_properties(deviced PROPERTIES SKIP_BUILD_RPATH ON)
-install(TARGETS deviced DESTINATION usr/libexec)
+# nexit_service(<name> <libraries>...), in usr/libexec
+function(nexit_service name)
+  add_executable(${name} ${name}/${name}.cpp)
+  target_compile_options(${name} PRIVATE -Wall -Wextra -Wno-missing-field-initializers -fblocks "SHELL:-idirafter ${NEXIT_APPLE}/usr/include")
+  target_link_options(${name} PRIVATE "-L${NEXIT_APPLE}/usr/lib/system"
+    "LINKER:-rpath,/usr/lib/system" "LINKER:--allow-shlib-undefined")
+  target_link_libraries(${name} PRIVATE ${ARGN})
+  set_target_properties(${name} PROPERTIES SKIP_BUILD_RPATH ON)
+  install(TARGETS ${name} DESTINATION usr/libexec)
+endfunction()
+
+nexit_service(deviced -llaunch)
+nexit_service(loginwindow -lIOKit -lpam -lcrypt -lutil)

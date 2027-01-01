@@ -83,7 +83,7 @@ two processes.
 | `kernel/config` | Our kernel configuration |
 | `tools` | Tools used only at build time |
 | `lib` | Libraries |
-| `services` | `launchd` and the system services; our own are in `services/deviced` |
+| `services` | `launchd` and the system services; our own are `services/deviced` and `services/loginwindow` |
 | `commands` | Command-line tools |
 | `compat/include` | macOS headers that FreeBSD does not have |
 | `system` | What of FreeBSD Apple's layer replaces, our `launchd` services and settings, and our patches to Apple's layer |

@@ -1,8 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- The first administrator. No password fits "*": nobody logs in as admin until root has run "passwd admin". -->
+<!-- The first administrator. No password fits "*": nobody logs in as admin until root has run "passwd admin". The login window of a new computer makes the account of its owner instead. -->
 <plist version="1.0">
 <dict>
+	<!-- As on macOS, the compositor and the login window. It has no shell, so it is nobody who could log in. -->
+	<key>_windowserver</key>
+	<dict>
+		<key>username</key>
+		<string>_windowserver</string>
+		<key>uid</key>
+		<integer>88</integer>
+		<key>gid</key>
+		<integer>44</integer>
+		<key>realName</key>
+		<string>WindowServer</string>
+		<key>shell</key>
+		<string>/usr/sbin/nologin</string>
+		<key>passwordHash</key>
+		<string>*</string>
+	</dict>
 	<key>admin</key>
 	<dict>
 		<key>username</key>
