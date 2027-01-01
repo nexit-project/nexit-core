@@ -83,7 +83,7 @@ two processes.
 | `kernel/config` | Our kernel configuration |
 | `tools` | Tools used only at build time |
 | `lib` | Libraries |
-| `services` | `launchd` and the system services |
+| `services` | `launchd` and the system services; our own are in `services/deviced` |
 | `commands` | Command-line tools |
 | `compat/include` | macOS headers that FreeBSD does not have |
 | `system` | What of FreeBSD Apple's layer replaces, our `launchd` services and settings, and our patches to Apple's layer |
@@ -103,6 +103,7 @@ Apple and Swift sources are at released versions.
 | `kernel/freebsd-src` | [freebsd-src](https://github.com/nexit-project/freebsd-src) | `stable/15` at `664324825e59` (2026-12-09) |
 | `kernel/nextbsd-kernel` | [nextbsd-kernel](https://github.com/nexit-project/nextbsd-kernel) | `adca4e0f3d2f` (2026-12-29) |
 | `lib/nextbsd-userland` | [nextbsd-userland](https://github.com/nexit-project/nextbsd-userland) | `dc4f325de83b` (2026-12-29) |
+| `lib/nextbsd-contrib` | [nextbsd-contrib](https://github.com/nextbsd/nextbsd-contrib) | `b0fa6699ff14` (2026-12-21), for `sudo` and `zsh` |
 | `kernel/xnu` | [xnu](https://github.com/nexit-project/xnu) | 12377.121.6 |
 | `tools/mig` | [bootstrap_cmds](https://github.com/nexit-project/bootstrap_cmds) | 138 |
 | `lib/libdispatch` | [swift-corelibs-libdispatch](https://github.com/nexit-project/swift-corelibs-libdispatch) | Swift 6.4.4 |

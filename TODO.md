@@ -35,6 +35,29 @@ in place of the legacy parts, and Klara on Wayland as the default desktop.
   - Use `kernel/xnu` as the reference for how Apple's Mach behaves.
   - Revisit once `launchd` runs as the first process.
 
+- [ ] **D-Bus: keep it, or replace it with Apple's way?** To be thought over.
+  - Apple's layer has no D-Bus. It does the same job with XPC and Mach messages
+    through `launchd`, which we already have; our own services and the shell can
+    use only those.
+  - Programs from elsewhere (Firefox, KDE, GTK) need D-Bus for notifications, tray
+    icons, file dialogs, media keys and accessibility.
+  - Option 1, proposed: keep it only for those programs, started by `launchd`
+    when one asks for it.
+  - Option 2: the same, with a bridge later, so that for example a notification
+    over D-Bus appears as one of nexit.
+  - Option 3: remove it. Qt has to be built again without it (`FEATURE_dbus` in
+    `nexit-qt/build/qt.sh`), and many programs from elsewhere will not work fully.
+  - Now: the image has D-Bus because Qt is built with it, but nothing starts it.
+
+- [x] **A keyboard or mouse plugged in while nexit runs: who tells the compositor?**
+      Our own `deviced` (`services/deviced`), under `launchd`.
+  - `libudev` hears of new devices only from FreeBSD's `devd`, through
+    `/var/run/devd.seqpacket.pipe`, and Apple's services replaced `devd`. `deviced`
+    passes the kernel's messages on unchanged through the same sockets, which
+    `launchd` holds. Apple's code and the packages stay as they are.
+  - The other way, changing `libudev` to ask IOKit, would mean maintaining that
+    package ourselves. It stays possible later.
+
 ## Next steps
 
 - [x] Add `nextbsd-kernel` and `nextbsd-userland` (needed for the `mig`
@@ -50,6 +73,9 @@ in place of the legacy parts, and Klara on Wayland as the default desktop.
       `build/kernel.sh`).
 - [x] Add the patches for `launchd` (0029, 0035, 0036 and others, see
       `kernel/mach/patches`; 0037 is replaced by ours).
+- [x] Add NextBSD's 0120 to our patch 0001: a process that is already exiting
+      while its last descriptor is closed can stay a zombie of `launchd` (rare:
+      NextBSD saw it once in 50 tries).
 - [x] Build the kernel with Mach included (`options COMPAT_MACH`).
 - [ ] Boot the kernel with Mach included in QEMU (`build/qemu.sh`).
 - [x] Test Mach messages within one process, then between two (`tests/mach`,

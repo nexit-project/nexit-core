@@ -1,8 +1,10 @@
 /*
  * orphans -- processes whose parent is gone leave no zombies. They become
  * children of process 1, and launchd waits only for those it started, so the
- * kernel has to reap them. Both ways of losing the parent are tried: it exits,
- * or the last descriptor of the process (pdfork) is closed.
+ * kernel has to reap them. The ways to lose the parent: it exits, with a child
+ * from fork or from pdfork, or the last descriptor of a child is closed that was
+ * made with PD_NOWAITPID. Without that flag, a parent that still runs has to
+ * wait for the child, see pdfork(2).
  */
 #include <sys/types.h>
 #include <sys/param.h>
@@ -54,17 +56,17 @@ goes_away(const char *what, pid_t pid)
 
 /* A grandchild that outlives its parent for a moment. */
 static bool
-parent_exits(void)
+parent_exits(const char *what, bool with_descriptor)
 {
 	pid_t child, grandchild = 0;
-	int ends[2];
+	int descriptor, ends[2];
 
 	if (pipe(ends) != 0)
 		err(1, "pipe");
 	if ((child = fork()) < 0)
 		err(1, "fork");
 	if (child == 0) {
-		grandchild = fork();
+		grandchild = with_descriptor ? pdfork(&descriptor, PD_DAEMON) : fork();
 		if (grandchild == 0) {
 			usleep(500000);
 			_exit(0);
@@ -76,7 +78,9 @@ parent_exits(void)
 		errx(1, "the grandchild was not started");
 	if (waitpid(child, NULL, 0) != child)
 		err(1, "waitpid");
-	return (goes_away("a process whose parent exited leaves no zombie", grandchild));
+	close(ends[0]);
+	close(ends[1]);
+	return (goes_away(what, grandchild));
 }
 
 /* A process that nobody holds a descriptor of any more, still running. */
@@ -86,7 +90,7 @@ descriptor_closes(void)
 	pid_t pid;
 	int descriptor;
 
-	if ((pid = pdfork(&descriptor, PD_DAEMON)) < 0)
+	if ((pid = pdfork(&descriptor, PD_DAEMON | PD_NOWAITPID)) < 0)
 		err(1, "pdfork");
 	if (pid == 0) {
 		usleep(500000);
@@ -100,8 +104,9 @@ descriptor_closes(void)
 int
 main(void)
 {
-	bool ok = parent_exits();
+	bool ok = parent_exits("a process whose parent exited leaves no zombie", false);
 
+	ok = parent_exits("neither does one from pdfork", true) && ok;
 	ok = descriptor_closes() && ok;
 	return (!ok);
 }

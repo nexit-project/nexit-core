@@ -1,0 +1,20 @@
+build-userland.sh: write over read-only files as an ordinary user
+
+NextBSD builds as root. nexit does not, and there cp cannot replace a header or
+library that was installed before (mode 0444): it stops at mach/mach.h, and
+sync_sysroot, which hides errors, would go on with old files. No code of Apple is
+changed.
+
+--- a/build-userland.sh
++++ b/build-userland.sh
+@@ -74,6 +74,10 @@
+ 
+ set -euo pipefail
+ 
++# Headers and libraries are installed read-only. Only root can write over such a
++# file; an ordinary user has to remove it first, which -f does.
++cp() { command cp -f "$@"; }
++
+ # ---- required environment ----------------------------------------------------
+ : "${T:?set T to the target (e.g. amd64 / arm64)}"
+ : "${TA:?set TA to the target_arch (e.g. amd64 / aarch64)}"

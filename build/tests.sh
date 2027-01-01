@@ -5,7 +5,8 @@
 #
 # Every tests/<group>/<name>.c is one program, BUILD_DIR/out/<group>/<name>,
 # linked statically against the C library of FreeBSD's base system, the same
-# snapshot whose VM image build/qemu.sh boots.
+# snapshot whose VM image build/qemu.sh boots. Apple's headers that FreeBSD does
+# not have, such as sys/kern_event.h, come from kernel/nextbsd-kernel.
 set -eu
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
@@ -64,6 +65,7 @@ build() {
 		mkdir -p "$out/$group"
 		"$LLVM_BIN/clang" --target="$TARGET_TRIPLE" --sysroot="$sysroot" \
 			-fuse-ld=lld -static -std=c23 -O2 -Wall -Wextra -Werror \
+			-idirafter "$repo/kernel/nextbsd-kernel/src-overlay/sys" \
 			-o "$out/$group/$name" "$c" ||
 			die "$group/$name does not compile"
 		n=$((n + 1))

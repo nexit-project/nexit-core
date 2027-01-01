@@ -1,0 +1,6 @@
+# The shells that people may have, see shells(5). /bin/zsh is the one that
+# adduser gives.
+/bin/sh
+/bin/csh
+/bin/tcsh
+/bin/zsh

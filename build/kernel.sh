@@ -141,6 +141,7 @@ prepare() {
 			patch -d "$src" -p1 --forward --fuzz=0 --silent <"$patches/$p" ||
 				die "$p does not apply"
 		done
+		add_linux
 		echo "$want" >"$stamp"
 	fi
 
@@ -178,6 +179,15 @@ add_mach() {
 		tail -n 30 "$BUILD_DIR/mig.log" >&2
 		die "the MIG servers could not be generated; see $BUILD_DIR/mig.log"
 	}
+}
+
+# Programs of Linux, with /proc and /sys for them. FreeBSD only has this as
+# modules; NextBSD's lists build it into the kernel, with the options
+# COMPAT_LINUX, LINPROCFS and LINSYSFS.
+add_linux() {
+	[ "$TARGET" = amd64 ] || die "the lists for Linux programs are those of amd64"
+	cat "$nextbsd/src-overlay/conf/options.compat_linux" >>"$src/sys/conf/options"
+	cat "$nextbsd/src-overlay/conf/files.compat_linux" >>"$src/sys/conf/files.amd64"
 }
 
 # Patch 0001 adds system calls to sys/kern/syscalls.master, so the tables made

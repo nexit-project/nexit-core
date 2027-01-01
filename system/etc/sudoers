@@ -1,0 +1,8 @@
+# Who may run programs as somebody else, see sudoers(5). Change it with visudo,
+# which checks it first. As on macOS: root, and the administrators, who are asked
+# for their own password.
+Defaults env_reset
+Defaults secure_path = /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+root   ALL = (ALL:ALL) ALL
+%admin ALL = (ALL:ALL) ALL

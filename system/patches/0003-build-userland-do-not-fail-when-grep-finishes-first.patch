@@ -1,0 +1,26 @@
+build-userland.sh: do not fail when grep finishes first
+
+grep -q stops at the first match. When printf has not written everything by then
+it ends with SIGPIPE, and with pipefail a library that is there counts as missing
+(12 of 6000 runs). Without a pipe this cannot happen. No code of Apple is changed.
+
+--- a/build-userland.sh
++++ b/build-userland.sh
+@@ -185,7 +185,7 @@
+     # Capture first: piping into grep -q under pipefail can SIGPIPE the reader.
+     dyn="$("$READELF" -d "$obj" 2>&1)" \
+         || { echo "FAIL: $READELF -d $obj: $dyn"; exit 1; }
+-    printf '%s\n' "$dyn" | grep -q "NEEDED.*$want" \
++    grep -q "NEEDED.*$want" <<<"$dyn" \
+         || { echo "FAIL: $obj missing DT_NEEDED $want"; printf '%s\n' "$dyn" | grep NEEDED; exit 1; }
+     note "DT_NEEDED ok: $(basename "$obj") -> $want"
+ }
+@@ -1615,7 +1615,7 @@
+     || { echo "FAIL: libffi.pc missing or wrong"; exit 1; }
+ FFI_DYN="$("$READELF" -d "$DESTDIR/usr/lib/libffi.so.7" 2>&1)" \
+     || { echo "FAIL: $READELF -d libffi.so.7: $FFI_DYN"; exit 1; }
+-printf '%s\n' "$FFI_DYN" | grep -q 'SONAME.*libffi\.so\.7' \
++grep -q 'SONAME.*libffi\.so\.7' <<<"$FFI_DYN" \
+     || { echo "FAIL: libffi.so.7 has the wrong SONAME"; printf '%s\n' "$FFI_DYN" | grep -i soname; exit 1; }
+ sync_sysroot
+ mkdir -p "$SYSROOT/usr/lib"

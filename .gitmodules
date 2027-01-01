@@ -63,3 +63,6 @@
 [submodule "lib/nextbsd-userland"]
 	path = lib/nextbsd-userland
 	url = https://github.com/nexit-project/nextbsd-userland.git
+[submodule "lib/nextbsd-contrib"]
+	path = lib/nextbsd-contrib
+	url = https://github.com/nextbsd/nextbsd-contrib.git

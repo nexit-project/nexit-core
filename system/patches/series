@@ -3,3 +3,5 @@
 # itself is never changed. For now Apple's code stays as NextBSD has it.
 #
 0001-build-userland-directories-from-the-environment.patch
+0002-build-userland-write-over-read-only-files-as-a-user.patch
+0003-build-userland-do-not-fail-when-grep-finishes-first.patch
