@@ -42,8 +42,8 @@ The kernel is in the submodule `nexit-kernel`: FreeBSD and our patches for it, w
 Mach, Apple's kernel events and IOKit of our own in C++23.
 
 The build goes to `~/nexit-build`. The committed FreeBSD sources are copied there
-before the patches of `nexit-kernel` and the configurations in `kernel/config`
-are added, so the submodules stay unmodified.
+before the patches and configurations of `nexit-kernel` are added, so the
+submodules stay unmodified.
 
 Our own code uses C23 and C++23. FreeBSD and Apple code keeps the standards it
 was written for.
@@ -82,7 +82,6 @@ two processes.
 | Path | Contents |
 |---|---|
 | `nexit-kernel` | The kernel: our code, and FreeBSD and xnu in its `external` |
-| `kernel/config` | Our kernel configuration |
 | `tools` | Tools used only at build time |
 | `lib` | Libraries |
 | `services` | `launchd` and the system services; our own are `services/deviced` and `services/loginwindow` |

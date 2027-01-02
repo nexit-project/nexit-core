@@ -7,12 +7,11 @@
 #
 # Mach, Apple's kernel events and IOKit are our own, in the submodule nexit-kernel,
 # or where NEXIT_KERNEL says. It also has FreeBSD itself, all patches for it, and
-# the definitions from which Apple's MIG (tools/mig) makes the servers of Mach's
-# calls. The configurations are here, in kernel/config.
+# the configurations, and the definitions from which Apple's MIG (tools/mig) makes
+# the servers of Mach's calls.
 set -eu
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
-configs=$repo/kernel/config
 mig=$repo/tools/mig/migcom.tproj
 
 : "${KERNCONF:=NEXIT}" "${TARGET:=amd64}" "${TARGET_ARCH:=amd64}"
@@ -20,6 +19,7 @@ mig=$repo/tools/mig/migcom.tproj
 : "${NEXIT_KERNEL:=$repo/nexit-kernel}"
 : "${BUILD_DIR:=$HOME/nexit-build}" "${JOBS:=$(nproc)}" "${MODULES:=0}"
 
+configs=$NEXIT_KERNEL/config
 freebsd=$NEXIT_KERNEL/external/freebsd-src
 src=$BUILD_DIR/src
 obj=$BUILD_DIR/obj
@@ -59,7 +59,7 @@ check_sources() {
 	[ -f "$freebsd/Makefile.inc1" ] ||
 		die "$freebsd is empty; run: git -C $NEXIT_KERNEL submodule update --init external/freebsd-src"
 	[ -f "$mig/parser.y" ] || die "tools/mig is empty; run: git submodule update --init tools/mig"
-	[ -f "$configs/$KERNCONF" ] || die "there is no kernel/config/$KERNCONF"
+	[ -f "$configs/$KERNCONF" ] || die "there is no $configs/$KERNCONF"
 	for p in $(series); do
 		[ -f "$NEXIT_KERNEL/patches/$p" ] || die "$NEXIT_KERNEL/patches/series names $p, which is not there"
 	done
