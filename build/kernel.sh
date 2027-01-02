@@ -3,26 +3,24 @@
 # CMakeLists.txt. The settings are environment variables, with the defaults below.
 #
 # The submodules are never changed: the committed FreeBSD sources are copied to
-# BUILD_DIR/src, and Mach, the patches and the configuration are added there.
+# BUILD_DIR/src, and everything else is added there.
 #
-# Mach, Apple's kernel events and IOKit come from NextBSD (kernel/nextbsd-kernel):
-# the FreeBSD patches they need, listed in kernel/mach/patches, their sources, and
-# the MIG servers, generated with migcom from lib/nextbsd-userland. Our own
-# patches, in kernel/patches, build them in, with `options COMPAT_MACH`.
+# Mach, Apple's kernel events and IOKit are our own, in the submodule nexit-kernel,
+# or where NEXIT_KERNEL says. It also has FreeBSD itself, all patches for it, and
+# the definitions from which Apple's MIG (tools/mig) makes the servers of Mach's
+# calls. The configurations are here, in kernel/config.
 set -eu
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
-freebsd=$repo/kernel/freebsd-src
-patches=$repo/kernel/patches
 configs=$repo/kernel/config
-nextbsd=$repo/kernel/nextbsd-kernel
-userland=$repo/lib/nextbsd-userland
-mach_list=$repo/kernel/mach/patches
+mig=$repo/tools/mig/migcom.tproj
 
 : "${KERNCONF:=NEXIT}" "${TARGET:=amd64}" "${TARGET_ARCH:=amd64}"
 : "${LLVM:=21}" "${LLVM_BIN:=/usr/lib/llvm-$LLVM/bin}"
+: "${NEXIT_KERNEL:=$repo/nexit-kernel}"
 : "${BUILD_DIR:=$HOME/nexit-build}" "${JOBS:=$(nproc)}" "${MODULES:=0}"
 
+freebsd=$NEXIT_KERNEL/external/freebsd-src
 src=$BUILD_DIR/src
 obj=$BUILD_DIR/obj
 stamp=$BUILD_DIR/src.stamp
@@ -34,19 +32,7 @@ die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
 # The patch names in a list file, in order.
 names() { sed -e 's/[[:space:]]*#.*//' -e '/^[[:space:]]*$/d' "$1"; }
-series() { names "$patches/series"; }
-mach_patches() { names "$mach_list"; }
-
-# Sources of Apple's layer in NextBSD, copied unchanged to the same places under
-# sys. Every change to FreeBSD that goes with them is a patch.
-# Mach:
-mach_dirs="compat/mach sys/mach sys/mach_debug apple"
-# Kernel events (the socket family PF_SYSTEM), for configd and launchd:
-kev_files="net/kern_event_sock.c net/kev_net.c net/net_kev.h sys/kern_event.h sys/sys_domain.h"
-# IOKit's registry and catalogue, for kextd, diskarbitrationd and powerd:
-iokit_files="sys/iocatalogue.h sys/ioregistry.h sys/iopmroot.h
-	dev/iokit/iokit_registry.c dev/iokit/iokit_catalogue.c dev/iokit/iokit_media.c
-	dev/iokit/iokit_hid.c dev/iokit/iokit_usb.c dev/iokit/iokit_powersource.c dev/iokit/iokit_pmroot.c"
+series() { names "$NEXIT_KERNEL/patches/series"; }
 
 deps() {
 	command -v apt-get >/dev/null ||
@@ -65,21 +51,17 @@ check_sources() {
 	for tool in git patch tar sha256sum cc lex; do
 		command -v "$tool" >/dev/null || die "$tool is missing; run: sh build/kernel.sh deps"
 	done
-	# For migcom: any of the names gen-mig-servers.sh tries.
+	# For migcom.
 	command -v bison >/dev/null || command -v byacc >/dev/null || command -v yacc >/dev/null ||
 		die "bison is missing; run: sh build/kernel.sh deps"
+	[ -f "$NEXIT_KERNEL/patches/series" ] ||
+		die "nexit-kernel is not in $NEXIT_KERNEL; run: git submodule update --init nexit-kernel"
 	[ -f "$freebsd/Makefile.inc1" ] ||
-		die "kernel/freebsd-src is empty; run: git submodule update --init kernel/freebsd-src"
-	[ -d "$nextbsd/src-overlay/sys/compat/mach" ] ||
-		die "kernel/nextbsd-kernel is empty; run: git submodule update --init kernel/nextbsd-kernel"
-	[ -d "$userland/src/bootstrap_cmds/migcom.tproj" ] ||
-		die "lib/nextbsd-userland is empty; run: git submodule update --init lib/nextbsd-userland"
-	for p in $(mach_patches); do
-		[ -f "$nextbsd/patches/$p" ] || die "kernel/mach/patches names $p, which kernel/nextbsd-kernel/patches does not have"
-	done
+		die "$freebsd is empty; run: git -C $NEXIT_KERNEL submodule update --init external/freebsd-src"
+	[ -f "$mig/parser.y" ] || die "tools/mig is empty; run: git submodule update --init tools/mig"
 	[ -f "$configs/$KERNCONF" ] || die "there is no kernel/config/$KERNCONF"
 	for p in $(series); do
-		[ -f "$patches/$p" ] || die "kernel/patches/series names $p, which is not there"
+		[ -f "$NEXIT_KERNEL/patches/$p" ] || die "$NEXIT_KERNEL/patches/series names $p, which is not there"
 	done
 
 	case $BUILD_DIR in
@@ -118,15 +100,13 @@ check_tools() {
 
 prepare() {
 	check_sources
-	commit=$(git -C "$freebsd" rev-parse HEAD) || die "cannot read kernel/freebsd-src"
-	nextbsd_commit=$(git -C "$nextbsd" rev-parse HEAD) || die "cannot read kernel/nextbsd-kernel"
-	userland_commit=$(git -C "$userland" rev-parse HEAD) || die "cannot read lib/nextbsd-userland"
+	commit=$(git -C "$freebsd" rev-parse HEAD) || die "cannot read $freebsd"
 
-	# Copied again only when a commit, a patch or this script changes.
+	# Copied again only when the commit, a patch or this script changes.
 	want=$({
-		echo "$commit $nextbsd_commit $userland_commit"
-		cat "$0" "$mach_list"
-		for p in $(series); do echo "$p"; cat "$patches/$p"; done
+		echo "$commit"
+		cat "$0"
+		for p in $(series); do echo "$p"; cat "$NEXIT_KERNEL/patches/$p"; done
 	} | sha256sum | cut -d' ' -f1)
 	if [ "$(cat "$stamp" 2>/dev/null || :)" != "$want" ]; then
 		say "Copying FreeBSD $commit to $src"
@@ -135,15 +115,14 @@ prepare() {
 		git -C "$freebsd" archive --format=tar -o "$BUILD_DIR/src.tar" "$commit"
 		tar -xf "$BUILD_DIR/src.tar" -C "$src"
 		rm -f "$BUILD_DIR/src.tar"
-		add_mach
 		for p in $(series); do
 			say "Patch $p"
-			patch -d "$src" -p1 --forward --fuzz=0 --silent <"$patches/$p" ||
+			patch -d "$src" -p1 --forward --fuzz=0 --silent <"$NEXIT_KERNEL/patches/$p" ||
 				die "$p does not apply"
 		done
-		add_linux
 		echo "$want" >"$stamp"
 	fi
+	add_nexit_kernel
 
 	# All of them, since one configuration can include another. Unchanged files
 	# keep their time, so that they do not cause a rebuild.
@@ -154,43 +133,28 @@ prepare() {
 	say "Sources are ready in $src"
 }
 
-# Adds NextBSD's patches and sources to the fresh copy in $src, as its
-# ci/prepare-src.sh does, but without the rest of NextBSD. The patches in
-# kernel/patches then make them part of the kernel.
-add_mach() {
-	say "Adding Mach, kernel events and IOKit from NextBSD $nextbsd_commit"
-	for p in $(mach_patches); do
-		say "Patch $p"
-		patch -d "$src" -p1 --forward --fuzz=0 --silent <"$nextbsd/patches/$p" ||
-			die "$p does not apply"
-	done
-	for d in $mach_dirs; do
-		mkdir -p "$src/sys/$d"
-		cp -R "$nextbsd/src-overlay/sys/$d/." "$src/sys/$d/"
+# Files keep the times they have, so that only what changed is compiled again.
+add_nexit_kernel() {
+	say "Adding Mach, kernel events and IOKit from $NEXIT_KERNEL"
+	rm -rf "$src/sys/nexit" "$src/sys/sys/mach" "$src/sys/sys/mach_debug"
+	for part in nexit sys net; do
+		cp -Rp "$NEXIT_KERNEL/src/$part" "$src/sys/"
 	done
 
-	mkdir -p "$src/sys/dev/iokit"
-	for f in $kev_files $iokit_files; do
-		cp "$nextbsd/src-overlay/sys/$f" "$src/sys/$f"
-	done
-
-	say "Generating the MIG servers"
-	sh "$nextbsd/ci/gen-mig-servers.sh" "$src/sys" "$userland" >"$BUILD_DIR/mig.log" 2>&1 || {
+	servers=$BUILD_DIR/mig
+	sh "$NEXIT_KERNEL/tools/make-mig-servers.sh" "$mig" "$servers.new" >"$BUILD_DIR/mig.log" 2>&1 || {
 		tail -n 30 "$BUILD_DIR/mig.log" >&2
-		die "the MIG servers could not be generated; see $BUILD_DIR/mig.log"
+		die "the MIG servers could not be made; see $BUILD_DIR/mig.log"
 	}
+	mkdir -p "$servers"
+	for c in "$servers.new"/*; do
+		cmp -s "$c" "$servers/${c##*/}" || cp "$c" "$servers/"
+	done
+	rm -rf "$servers.new"
+	cp -Rp "$servers" "$src/sys/nexit/mig"
 }
 
-# Programs of Linux, with /proc and /sys for them. FreeBSD only has this as
-# modules; NextBSD's lists build it into the kernel, with the options
-# COMPAT_LINUX, LINPROCFS and LINSYSFS.
-add_linux() {
-	[ "$TARGET" = amd64 ] || die "the lists for Linux programs are those of amd64"
-	cat "$nextbsd/src-overlay/conf/options.compat_linux" >>"$src/sys/conf/options"
-	cat "$nextbsd/src-overlay/conf/files.compat_linux" >>"$src/sys/conf/files.amd64"
-}
-
-# Patch 0001 adds system calls to sys/kern/syscalls.master, so the tables made
+# A patch adds system calls to sys/kern/syscalls.master, so the tables made
 # from it are made again, with the flua of the build tools.
 sysent() {
 	sysent_stamp=$obj/sysent.stamp
@@ -208,7 +172,7 @@ fbsd_make() {
 	mkdir -p "$obj"
 	(
 		# Settings of a GNU make that runs this would confuse FreeBSD's make.
-		unset MAKEFLAGS MFLAGS MAKELEVEL MAKEOVERRIDES GNUMAKEFLAGS KERNCONF LLVM MODULES CC CXX CPP LD CFLAGS CXXFLAGS CPPFLAGS LDFLAGS
+		unset MAKEFLAGS MFLAGS MAKELEVEL MAKEOVERRIDES GNUMAKEFLAGS KERNCONF LLVM MODULES NEXIT_KERNEL CC CXX CPP LD CFLAGS CXXFLAGS CPPFLAGS LDFLAGS
 		cd "$src"
 		MAKEOBJDIRPREFIX=$obj ./tools/build/make.py --no-clean \
 			--cross-bindir="$LLVM_BIN" \
@@ -249,7 +213,7 @@ clean() {
 
 distclean() {
 	[ -e "$marker" ] || die "$BUILD_DIR was not made by this script"
-	rm -rf "$src" "$obj" "$stamp" "$BUILD_DIR/src.tar" "$marker"
+	rm -rf "$src" "$obj" "$stamp" "$BUILD_DIR/src.tar" "$BUILD_DIR/mig" "$BUILD_DIR/mig.log" "$marker"
 	rmdir "$BUILD_DIR" 2>/dev/null || :
 	say "Deleted the build in $BUILD_DIR"
 }

@@ -24,15 +24,15 @@ in place of the legacy parts, and a desktop on Wayland.
 - **Live system first,** then the installer, which copies the live system to disk
   (`src/nextbsd-installer` in `lib/nextbsd-userland`).
 
-## Decisions that may change
+- **Nothing from NextBSD.** In the end nexit depends only on FreeBSD, xnu and
+  Apple's services. We write what NextBSD gives us now again, in C++23, in
+  repositories of our own: `nexit-kernel`, later `nexit-userland`. Apple's own
+  code comes from Apple, with our patches.
+  - One part at a time: tests first, then the new part, and the system must still
+    boot and start its services.
+  - Use `nexit-kernel/external/xnu` as the reference for how Apple's Mach behaves.
 
-- [ ] **Mach comes from NextBSD for now.** We start from the Mach implementation
-      in [nextbsd-kernel](https://github.com/nexit-project/nextbsd-kernel) (originally
-      OSF Mach, adapted to FreeBSD), and expect to change or replace it later.
-  - Keep our own changes separate from the NextBSD code, so that it can be
-    replaced.
-  - Use `kernel/xnu` as the reference for how Apple's Mach behaves.
-  - Revisit once `launchd` runs as the first process.
+## Decisions that may change
 
 - [ ] **D-Bus: keep it, or replace it with Apple's way?** To be thought over.
   - Apple's layer has no D-Bus. It does the same job with XPC and Mach messages
@@ -81,6 +81,19 @@ in place of the legacy parts, and a desktop on Wayland.
       run with `cmake --build --preset qemu-test`).
 - [x] Get `libdispatch` to receive Mach messages through `kqueue`.
 - [x] Build `launchd`, then run it as the first process.
+
+## Without NextBSD
+
+- [x] The kernel: Mach, the kernel events, IOKit and the patches for FreeBSD are in
+      `nexit-kernel`, in C++23.
+- [x] `kernel/nextbsd-kernel` is gone; FreeBSD and xnu are in `nexit-kernel/external`.
+- [x] Test it: 13 programs pass with `NEXIT` and with `NEXIT-DEBUG`.
+- [ ] The whole system with it: it boots, and its services start.
+- [ ] `libmach`, from xnu's `libsyscall`. It then uses the semaphores of the kernel
+      instead of its own, which work within one process only.
+- [ ] `libxpc`, our own.
+- [ ] The services, from Apple's sources; `launchd` last. Then
+      `lib/nextbsd-userland` and `lib/nextbsd-contrib` go.
 
 ## For the desktop
 

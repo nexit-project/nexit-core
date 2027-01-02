@@ -38,8 +38,11 @@ cmake --build --preset kernel    # or kernel-debug, with extra checks
 If your system has no LLVM 21 packages, add the repository from
 [apt.llvm.org](https://apt.llvm.org) first.
 
+The kernel is in the submodule `nexit-kernel`: FreeBSD and our patches for it, with
+Mach, Apple's kernel events and IOKit of our own in C++23.
+
 The build goes to `~/nexit-build`. The committed FreeBSD sources are copied there
-before the patches in `kernel/patches` and the configurations in `kernel/config`
+before the patches of `nexit-kernel` and the configurations in `kernel/config`
 are added, so the submodules stay unmodified.
 
 Our own code uses C23 and C++23. FreeBSD and Apple code keeps the standards it
@@ -66,7 +69,7 @@ QEMU uses KVM when it can open `/dev/kvm`, and is much slower without it.
 cmake --build --preset qemu-test   # builds the kernel and the tests, boots, runs them
 ```
 
-Each `tests/<group>/<name>.c` is a program cross-compiled for nexit
+Each `tests/<group>/<name>.c` or `.cpp`, here and in `nexit-kernel`, is a program cross-compiled for nexit
 (`build/tests.sh`), against the C library of FreeBSD's base system, which is
 downloaded once (about 160 MB). `qemu-test` puts the programs on the boot disk,
 logs in on the serial console and runs `tests/run.sh`, which counts a program
@@ -78,11 +81,7 @@ two processes.
 
 | Path | Contents |
 |---|---|
-| `kernel/freebsd-src` | FreeBSD, the kernel and base system we build on |
-| `kernel/nextbsd-kernel` | Mach, kernel events and IOKit for the FreeBSD kernel, from NextBSD |
-| `kernel/mach` | Which of NextBSD's patches we use |
-| `kernel/xnu` | Apple's kernel sources, the reference for Mach and IOKit |
-| `kernel/patches` | Our patches to FreeBSD |
+| `nexit-kernel` | The kernel: our code, and FreeBSD and xnu in its `external` |
 | `kernel/config` | Our kernel configuration |
 | `tools` | Tools used only at build time |
 | `lib` | Libraries |
@@ -103,11 +102,11 @@ Apple and Swift sources are at released versions.
 
 | Path | Fork | Version |
 |---|---|---|
-| `kernel/freebsd-src` | [freebsd-src](https://github.com/nexit-project/freebsd-src) | `stable/15` at `664324825e59` (2026-12-09) |
-| `kernel/nextbsd-kernel` | [nextbsd-kernel](https://github.com/nexit-project/nextbsd-kernel) | `adca4e0f3d2f` (2026-12-29) |
+| `nexit-kernel` | [nexit-kernel](https://github.com/nexit-project/nexit-kernel), our own | |
+| `nexit-kernel/external/freebsd-src` | [freebsd-src](https://github.com/nexit-project/freebsd-src) | `stable/15` at `664324825e59` (2026-12-09) |
 | `lib/nextbsd-userland` | [nextbsd-userland](https://github.com/nexit-project/nextbsd-userland) | `dc4f325de83b` (2026-12-29) |
 | `lib/nextbsd-contrib` | [nextbsd-contrib](https://github.com/nextbsd/nextbsd-contrib) | `b0fa6699ff14` (2026-12-21), for `sudo` and `zsh` |
-| `kernel/xnu` | [xnu](https://github.com/nexit-project/xnu) | 12377.121.6 |
+| `nexit-kernel/external/xnu` | [xnu](https://github.com/nexit-project/xnu) | 12377.121.6 |
 | `tools/mig` | [bootstrap_cmds](https://github.com/nexit-project/bootstrap_cmds) | 138 |
 | `lib/libdispatch` | [swift-corelibs-libdispatch](https://github.com/nexit-project/swift-corelibs-libdispatch) | Swift 6.4.4 |
 | `lib/CoreFoundation` | [swift-corelibs-foundation](https://github.com/nexit-project/swift-corelibs-foundation) | Swift 6.4.4 |
@@ -128,15 +127,14 @@ Apple and Swift sources are at released versions.
 
 842.92.1 is the last version of `launchd` that Apple published.
 
-From `nextbsd-userland` we need `libxpc`, which Apple never published, and the
-`mig` definitions used to build Mach. Using NextBSD's Mach is a starting point
-that may change, see [TODO.md](TODO.md).
+From `nextbsd-userland` we need `libxpc`, which Apple never published. All that comes from NextBSD is to be
+replaced, see [TODO.md](TODO.md).
 
 ## Working in this repository
 
 - **Upstream sources stay unmodified.** Do not commit changes inside a submodule.
 - **Our code lives outside the submodules**, in the directories listed above.
-- **Changes to FreeBSD are patches** in `kernel/patches`, applied to a copy of the
+- **Changes to FreeBSD are patches** in `nexit-kernel`, applied to a copy of the
   sources at build time.
 
 ## License

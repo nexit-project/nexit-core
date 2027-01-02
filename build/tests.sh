@@ -3,10 +3,11 @@
 # CMake, see CMakeLists.txt; build/qemu.sh runs them in QEMU. The settings are
 # environment variables, with the defaults below.
 #
-# Every tests/<group>/<name>.c is one program, BUILD_DIR/out/<group>/<name>,
-# linked statically against the C library of FreeBSD's base system, the same
-# snapshot whose VM image build/qemu.sh boots. Apple's headers that FreeBSD does
-# not have, such as sys/kern_event.h, come from kernel/nextbsd-kernel.
+# Every tests/<group>/<name>.c or .cpp, here and in nexit-kernel (see
+# build/kernel.sh), is one program, BUILD_DIR/out/<group>/<name>, linked
+# statically against the C library of FreeBSD's base system, the same snapshot
+# whose VM image build/qemu.sh boots. Apple's headers that FreeBSD does not have,
+# such as sys/kern_event.h, come from nexit-kernel too.
 set -eu
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
@@ -15,6 +16,7 @@ tests=$repo/tests
 : "${TARGET_TRIPLE:=x86_64-unknown-freebsd15.2}"
 : "${LLVM:=21}" "${LLVM_BIN:=/usr/lib/llvm-$LLVM/bin}"
 : "${BUILD_DIR:=$HOME/nexit-build/tests}"
+: "${NEXIT_KERNEL:=$repo/nexit-kernel}"
 
 # FreeBSD's base system, for its headers and libraries: the snapshot of the
 # image in build/qemu.sh. Old snapshots are taken off the server; for a newer
@@ -58,14 +60,19 @@ build() {
 	mkdir -p "$out"
 	cp "$tests/run.sh" "$out/run.sh"
 	n=0
-	for c in "$tests"/*/*.c; do
+	for c in "$tests"/*/*.c "$tests"/*/*.cpp "$NEXIT_KERNEL"/tests/*/*.cpp; do
 		[ -f "$c" ] || continue
 		group=$(basename "$(dirname "$c")")
-		name=$(basename "$c" .c)
+		name=$(basename "${c%.*}")
 		mkdir -p "$out/$group"
-		"$LLVM_BIN/clang" --target="$TARGET_TRIPLE" --sysroot="$sysroot" \
-			-fuse-ld=lld -static -std=c23 -O2 -Wall -Wextra -Werror \
-			-idirafter "$repo/kernel/nextbsd-kernel/src-overlay/sys" \
+		case $c in
+		*.cpp) compile=clang++ flags="-stdlib=libc++ -std=c++23 -pthread -Wno-missing-designated-field-initializers" ;;
+		*) compile=clang flags=-std=c23 ;;
+		esac
+		# shellcheck disable=SC2086
+		"$LLVM_BIN/$compile" --target="$TARGET_TRIPLE" --sysroot="$sysroot" \
+			-fuse-ld=lld -static -O2 -Wall -Wextra -Werror $flags -I "$tests/mach" \
+			-idirafter "$NEXIT_KERNEL/src" \
 			-o "$out/$group/$name" "$c" ||
 			die "$group/$name does not compile"
 		n=$((n + 1))

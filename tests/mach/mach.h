@@ -2,7 +2,7 @@
  * mach.h -- the part of Mach the tests use, without libmach.
  *
  * The types and constants match the kernel's <sys/mach/message.h> and
- * <sys/mach/port.h> (kernel/nextbsd-kernel/src-overlay/sys/sys/mach) as user
+ * <sys/mach/port.h> (sys/sys/mach in nexit-kernel) as user
  * space sees them. The kernel picks the system call numbers of the Mach traps
  * when it starts and publishes them as sysctl mach.syscall.<name>.
  */

@@ -49,20 +49,13 @@
 [submodule "commands/system_cmds"]
 	path = commands/system_cmds
 	url = https://github.com/nexit-project/system_cmds.git
-[submodule "kernel/xnu"]
-	path = kernel/xnu
-	url = https://github.com/nexit-project/xnu.git
-[submodule "kernel/freebsd-src"]
-	path = kernel/freebsd-src
-	url = https://github.com/nexit-project/freebsd-src.git
-	branch = stable/15
-	shallow = true
-[submodule "kernel/nextbsd-kernel"]
-	path = kernel/nextbsd-kernel
-	url = https://github.com/nexit-project/nextbsd-kernel.git
 [submodule "lib/nextbsd-userland"]
 	path = lib/nextbsd-userland
 	url = https://github.com/nexit-project/nextbsd-userland.git
 [submodule "lib/nextbsd-contrib"]
 	path = lib/nextbsd-contrib
 	url = https://github.com/nextbsd/nextbsd-contrib.git
+[submodule "nexit-kernel"]
+	path = nexit-kernel
+	url = https://github.com/nexit-project/nexit-kernel.git
+	branch = main
